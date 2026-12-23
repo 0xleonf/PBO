@@ -27,9 +27,9 @@ public class CurrencyFormatter {
 
     public static BigDecimal parseNominal(String text) {
         if (text == null || text.trim().isEmpty()) {
-            throw new IllegalArgumentException("Nominal tidak boleh kosong.");
+            throw new IllegalArgumentException("Amount cannot be empty.");
         }
-        // Hapus "Rp", spasi, dan pemisah ribuan titik jika user mengetik format 100.000
+        // Strip "Rp", spaces, and dot thousand separators (e.g. 100.000)
         String cleaned = text.trim()
             .replace("Rp", "")
             .replace("rp", "")
@@ -39,7 +39,7 @@ public class CurrencyFormatter {
 
         BigDecimal value = new BigDecimal(cleaned);
         if (value.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Nominal harus lebih dari 0.");
+            throw new IllegalArgumentException("Amount must be greater than 0.");
         }
         return value;
     }

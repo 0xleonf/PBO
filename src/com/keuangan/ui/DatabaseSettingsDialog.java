@@ -21,7 +21,7 @@ public class DatabaseSettingsDialog extends JDialog {
     private boolean connected = false;
 
     public DatabaseSettingsDialog(Frame owner) {
-        super(owner, "Pengaturan Koneksi MySQL", true);
+        super(owner, "MySQL Connection Settings", true);
         initUI();
     }
 
@@ -30,11 +30,11 @@ public class DatabaseSettingsDialog extends JDialog {
         root.setBackground(Color.WHITE);
         root.setBorder(new EmptyBorder(20, 22, 18, 22));
 
-        JLabel title = new JLabel("Koneksi Database MySQL");
+        JLabel title = new JLabel("MySQL Database Connection");
         title.setFont(new Font("Segoe UI", Font.BOLD, 16));
         title.setForeground(new Color(17, 24, 39));
 
-        JLabel subtitle = new JLabel("Konfigurasi disimpan ke db.properties");
+        JLabel subtitle = new JLabel("Configuration is saved to db.properties");
         subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         subtitle.setForeground(new Color(107, 114, 128));
 
@@ -66,11 +66,11 @@ public class DatabaseSettingsDialog extends JDialog {
         lblStatus.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblStatus.setForeground(new Color(107, 114, 128));
 
-        btnCancel = new JButton("Batal");
+        btnCancel = new JButton("Cancel");
         btnCancel.setPreferredSize(new Dimension(88, 34));
         btnCancel.addActionListener(e -> dispose());
 
-        btnSaveAndConnect = new JButton("Simpan & Hubungkan");
+        btnSaveAndConnect = new JButton("Save & Connect");
         btnSaveAndConnect.setPreferredSize(new Dimension(165, 34));
         btnSaveAndConnect.putClientProperty(FlatClientProperties.STYLE,
             "background: #111827; foreground: #FFFFFF; font: bold; borderWidth: 0");
@@ -115,8 +115,8 @@ public class DatabaseSettingsDialog extends JDialog {
         String pass = new String(txtPassword.getPassword());
 
         if (host.isEmpty() || port.isEmpty() || db.isEmpty() || user.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Host, Port, Nama Database, dan Username wajib diisi.",
-                "Validasi", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Host, Port, Database Name, and Username are required.",
+                "Validation", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -133,8 +133,8 @@ public class DatabaseSettingsDialog extends JDialog {
                     lblStatus.setText("");
                     btnSaveAndConnect.setEnabled(true);
                     btnCancel.setEnabled(true);
-                    JOptionPane.showMessageDialog(this, "Berhasil terhubung ke database MySQL!",
-                        "Sukses", JOptionPane.INFORMATION_MESSAGE);
+                    JOptionPane.showMessageDialog(this, "Successfully connected to MySQL database!",
+                        "Success", JOptionPane.INFORMATION_MESSAGE);
                     dispose();
                 });
             } catch (IOException ex) {
@@ -142,7 +142,7 @@ public class DatabaseSettingsDialog extends JDialog {
                     lblStatus.setText("");
                     btnSaveAndConnect.setEnabled(true);
                     btnCancel.setEnabled(true);
-                    JOptionPane.showMessageDialog(this, "Gagal menyimpan db.properties: " + ex.getMessage(),
+                    JOptionPane.showMessageDialog(this, "Failed to save db.properties: " + ex.getMessage(),
                         "Error", JOptionPane.ERROR_MESSAGE);
                 });
             } catch (SQLException ex) {
@@ -151,9 +151,9 @@ public class DatabaseSettingsDialog extends JDialog {
                     btnSaveAndConnect.setEnabled(true);
                     btnCancel.setEnabled(true);
                     JOptionPane.showMessageDialog(this,
-                        "Gagal terhubung ke MySQL:\n" + ex.getMessage() +
-                        "\n\nPastikan service MySQL sudah berjalan dan kredensial benar.",
-                        "Koneksi Gagal", JOptionPane.ERROR_MESSAGE);
+                        "Failed to connect to MySQL:\n" + ex.getMessage() +
+                        "\n\nEnsure the MySQL service is running and credentials are correct.",
+                        "Connection Failed", JOptionPane.ERROR_MESSAGE);
                 });
             }
         }, "db-settings-save").start();

@@ -32,7 +32,7 @@ public class DatabaseConfig {
             username = props.getProperty("db.username", "root").trim();
             password = props.getProperty("db.password", "");
         } catch (IOException ignored) {
-            // Gunakan konfigurasi default jika db.properties belum ada
+            // Use default config if db.properties does not exist yet
         }
     }
 
@@ -51,7 +51,7 @@ public class DatabaseConfig {
         props.setProperty("db.password", password);
 
         try (FileOutputStream fos = new FileOutputStream(PROPERTIES_FILE)) {
-            props.store(fos, "Konfigurasi Database MySQL - Aplikasi Pencatatan Keuangan");
+            props.store(fos, "MySQL Database Configuration - Finance Tracker App");
         }
     }
 
@@ -73,7 +73,7 @@ public class DatabaseConfig {
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
         } catch (ClassNotFoundException e) {
-            throw new SQLException("Driver MySQL JDBC tidak ditemukan. Pastikan mysql-connector-j ada di classpath.", e);
+            throw new SQLException("MySQL JDBC driver not found. Ensure mysql-connector-j is on the classpath.", e);
         }
         return DriverManager.getConnection(getDatabaseUrl(), username, password);
     }
@@ -82,7 +82,7 @@ public class DatabaseConfig {
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
         } catch (ClassNotFoundException e) {
-            throw new SQLException("Driver MySQL JDBC tidak ditemukan. Pastikan mysql-connector-j ada di classpath.", e);
+            throw new SQLException("MySQL JDBC driver not found. Ensure mysql-connector-j is on the classpath.", e);
         }
 
         try (Connection conn = DriverManager.getConnection(getServerUrl(), username, password);

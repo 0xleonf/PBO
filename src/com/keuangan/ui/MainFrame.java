@@ -43,13 +43,13 @@ public class MainFrame extends JFrame {
     private static final Color ROSE_SOFT = new Color(254, 242, 242);
 
     private static final String[] KATEGORI_PEMASUKAN = {
-        "Gaji", "Bonus", "Investasi", "Penjualan", "Hadiah", "Lainnya"
+        "Salary", "Bonus", "Investment", "Sales", "Gift", "Other"
     };
     private static final String[] KATEGORI_PENGELUARAN = {
-        "Makanan & Minuman", "Transportasi", "Belanja", "Tagihan", "Hiburan", "Kesehatan", "Pendidikan", "Lainnya"
+        "Food & Drinks", "Transportation", "Shopping", "Bills", "Entertainment", "Health", "Education", "Other"
     };
     private static final DateTimeFormatter DISPLAY_DATE_FMT =
-        DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.of("id", "ID"));
+        DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
 
     private final TransaksiDAO transaksiDAO = new TransaksiDAOImpl();
     private final AtomicInteger loadSeq = new AtomicInteger(0);
@@ -85,7 +85,7 @@ public class MainFrame extends JFrame {
     private DefaultTableModel tableModel;
 
     public MainFrame() {
-        setTitle("Catatan Keuangan");
+        setTitle("Finance Tracker");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1080, 680));
         setPreferredSize(new Dimension(1180, 740));
@@ -125,11 +125,11 @@ public class MainFrame extends JFrame {
         JPanel titleBox = new JPanel(new GridLayout(2, 1, 0, 2));
         titleBox.setOpaque(false);
 
-        JLabel title = new JLabel("Catatan Keuangan");
+        JLabel title = new JLabel("Finance Tracker");
         title.setFont(new Font("Segoe UI", Font.BOLD, 22));
         title.setForeground(INK_PRIMARY);
 
-        JLabel subtitle = new JLabel("Pantau arus kas pemasukan & pengeluaran harian Anda");
+        JLabel subtitle = new JLabel("Track your daily income & expense cash flow");
         subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         subtitle.setForeground(INK_SECONDARY);
 
@@ -139,13 +139,13 @@ public class MainFrame extends JFrame {
         JPanel rightBox = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 4));
         rightBox.setOpaque(false);
 
-        lblDbStatus = new JLabel("● Menghubungkan...");
+        lblDbStatus = new JLabel("● Connecting...");
         lblDbStatus.setFont(new Font("Segoe UI", Font.BOLD, 12));
         lblDbStatus.setOpaque(true);
         lblDbStatus.setBorder(new EmptyBorder(6, 12, 6, 12));
         lblDbStatus.putClientProperty(FlatClientProperties.STYLE, "arc: 999");
 
-        JButton btnSettings = new JButton("Pengaturan DB");
+        JButton btnSettings = new JButton("DB Settings");
         btnSettings.setPreferredSize(new Dimension(124, 32));
         btnSettings.putClientProperty(FlatClientProperties.STYLE,
             "background: #FFFFFF; foreground: #374151; borderColor: #D1D5DB; borderWidth: 1");
@@ -167,9 +167,9 @@ public class MainFrame extends JFrame {
         lblTotalPengeluaran = new JLabel("Rp 0");
         lblSaldo = new JLabel("Rp 0");
 
-        panel.add(createSummaryCard("TOTAL PEMASUKAN", lblTotalPemasukan, EMERALD));
-        panel.add(createSummaryCard("TOTAL PENGELUARAN", lblTotalPengeluaran, ROSE));
-        panel.add(createSummaryCard("SALDO AKHIR", lblSaldo, INK_PRIMARY));
+        panel.add(createSummaryCard("TOTAL INCOME", lblTotalPemasukan, EMERALD));
+        panel.add(createSummaryCard("TOTAL EXPENSE", lblTotalPengeluaran, ROSE));
+        panel.add(createSummaryCard("NET BALANCE", lblSaldo, INK_PRIMARY));
 
         return panel;
     }
@@ -215,7 +215,7 @@ public class MainFrame extends JFrame {
         ));
         card.putClientProperty(FlatClientProperties.STYLE, "arc: 12");
 
-        lblFormTitle = new JLabel("Catat Transaksi");
+        lblFormTitle = new JLabel("Record Transaction");
         lblFormTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
         lblFormTitle.setForeground(INK_PRIMARY);
 
@@ -225,14 +225,14 @@ public class MainFrame extends JFrame {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.weightx = 1.0;
 
-        // Segmented Toggle: Pemasukan | Pengeluaran
+        // Segmented Toggle: Income | Expense
         JPanel segmented = new JPanel(new GridLayout(1, 2, 4, 0));
         segmented.setBackground(SUBTLE_BG);
         segmented.setBorder(new EmptyBorder(4, 4, 4, 4));
         segmented.putClientProperty(FlatClientProperties.STYLE, "arc: 10");
 
-        tglPemasukan = new JToggleButton("Pemasukan", true);
-        tglPengeluaran = new JToggleButton("Pengeluaran", false);
+        tglPemasukan = new JToggleButton("Income", true);
+        tglPengeluaran = new JToggleButton("Expense", false);
 
         ButtonGroup group = new ButtonGroup();
         group.add(tglPemasukan);
@@ -248,7 +248,7 @@ public class MainFrame extends JFrame {
         txtTanggal = new JTextField(LocalDate.now().toString());
         txtTanggal.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "YYYY-MM-DD");
 
-        JButton btnToday = new JButton("Hari Ini");
+        JButton btnToday = new JButton("Today");
         btnToday.setPreferredSize(new Dimension(78, 34));
         btnToday.putClientProperty(FlatClientProperties.STYLE,
             "background: #F3F4F6; foreground: #374151; borderWidth: 0");
@@ -272,14 +272,14 @@ public class MainFrame extends JFrame {
 
         // Keterangan
         txtKeterangan = new JTextField();
-        txtKeterangan.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Catatan singkat (opsional)");
+        txtKeterangan.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Short note (optional)");
 
         int row = 0;
-        addField(fields, gbc, row++, "Jenis", segmented, 38);
-        addField(fields, gbc, row++, "Tanggal (YYYY-MM-DD)", datePanel, 34);
-        addField(fields, gbc, row++, "Kategori", cmbKategori, 34);
-        addField(fields, gbc, row++, "Nominal", txtNominal, 34);
-        addField(fields, gbc, row++, "Keterangan", txtKeterangan, 34);
+        addField(fields, gbc, row++, "Type", segmented, 38);
+        addField(fields, gbc, row++, "Date (YYYY-MM-DD)", datePanel, 34);
+        addField(fields, gbc, row++, "Category", cmbKategori, 34);
+        addField(fields, gbc, row++, "Amount", txtNominal, 34);
+        addField(fields, gbc, row++, "Description", txtKeterangan, 34);
 
         gbc.gridy = row * 2;
         gbc.weighty = 1.0;
@@ -294,7 +294,7 @@ public class MainFrame extends JFrame {
         lblActionStatus.setForeground(INK_SECONDARY);
         lblActionStatus.setHorizontalAlignment(SwingConstants.CENTER);
 
-        btnSimpan = new JButton("Simpan Transaksi");
+        btnSimpan = new JButton("Save Transaction");
         btnSimpan.setPreferredSize(new Dimension(0, 38));
         btnSimpan.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btnSimpan.putClientProperty(FlatClientProperties.STYLE,
@@ -310,7 +310,7 @@ public class MainFrame extends JFrame {
             "background: #FFFFFF; foreground: #374151; borderColor: #D1D5DB; borderWidth: 1");
         btnBatal.addActionListener(e -> resetForm());
 
-        btnHapus = new JButton("Hapus");
+        btnHapus = new JButton("Delete");
         btnHapus.setPreferredSize(new Dimension(0, 34));
         btnHapus.setEnabled(false);
         btnHapus.putClientProperty(FlatClientProperties.STYLE,
@@ -386,11 +386,11 @@ public class MainFrame extends JFrame {
         JPanel titleGroup = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         titleGroup.setOpaque(false);
 
-        JLabel lblTitle = new JLabel("Riwayat Transaksi");
+        JLabel lblTitle = new JLabel("Transaction History");
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
         lblTitle.setForeground(INK_PRIMARY);
 
-        lblRowCount = new JLabel("0 transaksi");
+        lblRowCount = new JLabel("0 transactions");
         lblRowCount.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblRowCount.setForeground(INK_SECONDARY);
         lblRowCount.setOpaque(true);
@@ -404,13 +404,13 @@ public class MainFrame extends JFrame {
         JPanel filterGroup = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         filterGroup.setOpaque(false);
 
-        cmbFilterJenis = new JComboBox<>(new String[]{"Semua", "Pemasukan", "Pengeluaran"});
+        cmbFilterJenis = new JComboBox<>(new String[]{"All", "Income", "Expense"});
         cmbFilterJenis.setPreferredSize(new Dimension(125, 34));
         cmbFilterJenis.addActionListener(e -> loadData());
 
         txtSearch = new JTextField(18);
         txtSearch.setPreferredSize(new Dimension(210, 34));
-        txtSearch.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Cari kategori / catatan...");
+        txtSearch.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Search category / note...");
         txtSearch.putClientProperty(FlatClientProperties.TEXT_FIELD_SHOW_CLEAR_BUTTON, true);
         txtSearch.getDocument().addDocumentListener(new DocumentListener() {
             @Override public void insertUpdate(DocumentEvent e) { loadData(); }
@@ -424,8 +424,8 @@ public class MainFrame extends JFrame {
         toolbar.add(titleGroup, BorderLayout.WEST);
         toolbar.add(filterGroup, BorderLayout.EAST);
 
-        // Table (tanpa kolom ID yang mengganggu)
-        String[] columns = {"Tanggal", "Jenis", "Kategori", "Keterangan", "Nominal"};
+        // Table (without ID column)
+        String[] columns = {"Date", "Type", "Category", "Description", "Amount"};
         tableModel = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -502,9 +502,9 @@ public class MainFrame extends JFrame {
                     updateDbStatus(false);
                     int choice = JOptionPane.showConfirmDialog(
                         this,
-                        "Gagal terhubung ke MySQL:\n" + ex.getMessage() +
-                        "\n\nBuka Pengaturan Database sekarang?",
-                        "Koneksi MySQL Gagal",
+                        "Failed to connect to MySQL:\n" + ex.getMessage() +
+                        "\n\nOpen Database Settings now?",
+                        "MySQL Connection Failed",
                         JOptionPane.YES_NO_OPTION,
                         JOptionPane.ERROR_MESSAGE
                     );
@@ -518,11 +518,11 @@ public class MainFrame extends JFrame {
 
     private void updateDbStatus(boolean connected) {
         if (connected) {
-            lblDbStatus.setText("● Terhubung · " + DatabaseConfig.getDatabase());
+            lblDbStatus.setText("● Connected · " + DatabaseConfig.getDatabase());
             lblDbStatus.setBackground(EMERALD_SOFT);
             lblDbStatus.setForeground(new Color(6, 95, 70));
         } else {
-            lblDbStatus.setText("● Terputus");
+            lblDbStatus.setText("● Disconnected");
             lblDbStatus.setBackground(ROSE_SOFT);
             lblDbStatus.setForeground(new Color(153, 27, 27));
         }
@@ -537,9 +537,19 @@ public class MainFrame extends JFrame {
         }
     }
 
+    private String toDbFilterJenis(String uiFilter) {
+        if ("Income".equalsIgnoreCase(uiFilter)) {
+            return JenisTransaksi.PEMASUKAN.getLabel();
+        }
+        if ("Expense".equalsIgnoreCase(uiFilter)) {
+            return JenisTransaksi.PENGELUARAN.getLabel();
+        }
+        return "Semua";
+    }
+
     private void loadData() {
         final int seq = loadSeq.incrementAndGet();
-        final String filterJenis = (String) cmbFilterJenis.getSelectedItem();
+        final String filterJenis = toDbFilterJenis((String) cmbFilterJenis.getSelectedItem());
         final String keyword = txtSearch.getText();
 
         new Thread(() -> {
@@ -557,14 +567,15 @@ public class MainFrame extends JFrame {
                     for (Transaksi t : currentRows) {
                         tableModel.addRow(new Object[]{
                             t.getTanggal().format(DISPLAY_DATE_FMT),
-                            t.getJenis().getLabel(),
+                            t.getJenis().getDisplayLabel(),
                             t.getKategori(),
                             t.getKeterangan().isEmpty() ? "—" : t.getKeterangan(),
                             t
                         });
                     }
 
-                    lblRowCount.setText(currentRows.size() + " transaksi");
+                    int count = currentRows.size();
+                    lblRowCount.setText(count + (count == 1 ? " transaction" : " transactions"));
                     lblTotalPemasukan.setText(CurrencyFormatter.formatRupiah(ringkasan.getTotalPemasukan()));
                     lblTotalPengeluaran.setText(CurrencyFormatter.formatRupiah(ringkasan.getTotalPengeluaran()));
                     lblSaldo.setText(CurrencyFormatter.formatRupiah(ringkasan.getSaldo()));
@@ -578,7 +589,7 @@ public class MainFrame extends JFrame {
                         return;
                     }
                     updateDbStatus(false);
-                    JOptionPane.showMessageDialog(this, "Gagal memuat data dari MySQL:\n" + ex.getMessage(),
+                    JOptionPane.showMessageDialog(this, "Failed to load data from MySQL:\n" + ex.getMessage(),
                         "Database Error", JOptionPane.ERROR_MESSAGE);
                 });
             }
@@ -590,7 +601,7 @@ public class MainFrame extends JFrame {
         try {
             tanggal = LocalDate.parse(txtTanggal.getText().trim());
         } catch (DateTimeParseException ex) {
-            throw new IllegalArgumentException("Format tanggal tidak valid. Gunakan YYYY-MM-DD (contoh: 2026-12-22).");
+            throw new IllegalArgumentException("Invalid date format. Use YYYY-MM-DD (e.g. 2026-12-22).");
         }
 
         JenisTransaksi jenis = tglPemasukan.isSelected() ? JenisTransaksi.PEMASUKAN : JenisTransaksi.PENGELUARAN;
@@ -614,7 +625,7 @@ public class MainFrame extends JFrame {
         try {
             t = buildTransaksiFromForm();
         } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Validasi Input", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Input Validation", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -635,7 +646,7 @@ public class MainFrame extends JFrame {
             } catch (SQLException ex) {
                 SwingUtilities.invokeLater(() -> {
                     setFormBusy(false, " ");
-                    JOptionPane.showMessageDialog(this, "Gagal menyimpan ke database:\n" + ex.getMessage(),
+                    JOptionPane.showMessageDialog(this, "Failed to save to database:\n" + ex.getMessage(),
                         "Database Error", JOptionPane.ERROR_MESSAGE);
                 });
             }
@@ -648,8 +659,8 @@ public class MainFrame extends JFrame {
         }
         int confirm = JOptionPane.showConfirmDialog(
             this,
-            "Hapus transaksi ini secara permanen?",
-            "Konfirmasi Hapus",
+            "Delete this transaction permanently?",
+            "Confirm Delete",
             JOptionPane.YES_NO_OPTION,
             JOptionPane.WARNING_MESSAGE
         );
@@ -670,7 +681,7 @@ public class MainFrame extends JFrame {
             } catch (SQLException ex) {
                 SwingUtilities.invokeLater(() -> {
                     setFormBusy(false, " ");
-                    JOptionPane.showMessageDialog(this, "Gagal menghapus data:\n" + ex.getMessage(),
+                    JOptionPane.showMessageDialog(this, "Failed to delete data:\n" + ex.getMessage(),
                         "Database Error", JOptionPane.ERROR_MESSAGE);
                 });
             }
@@ -686,7 +697,7 @@ public class MainFrame extends JFrame {
         Transaksi t = currentRows.get(row);
         selectedId = t.getId();
 
-        lblFormTitle.setText("Edit Transaksi");
+        lblFormTitle.setText("Edit Transaction");
         txtTanggal.setText(t.getTanggal().toString());
 
         if (t.getJenis() == JenisTransaksi.PEMASUKAN) {
@@ -700,14 +711,14 @@ public class MainFrame extends JFrame {
         txtNominal.setText(t.getNominal().stripTrailingZeros().toPlainString());
         txtKeterangan.setText(t.getKeterangan());
 
-        btnSimpan.setText("Simpan Perubahan");
-        btnBatal.setText("Batal");
+        btnSimpan.setText("Save Changes");
+        btnBatal.setText("Cancel");
         btnHapus.setEnabled(true);
     }
 
     private void resetForm() {
         selectedId = null;
-        lblFormTitle.setText("Catat Transaksi");
+        lblFormTitle.setText("Record Transaction");
         txtTanggal.setText(LocalDate.now().toString());
         tglPemasukan.setSelected(true);
         onJenisChanged();
@@ -715,19 +726,19 @@ public class MainFrame extends JFrame {
         txtKeterangan.setText("");
         table.clearSelection();
 
-        btnSimpan.setText("Simpan Transaksi");
+        btnSimpan.setText("Save Transaction");
         btnBatal.setText("Reset");
         btnHapus.setEnabled(false);
     }
 
-    // Renderer untuk badge pill jenis transaksi
+    // Pill badge renderer for transaction type
     private static class PillBadgeRenderer extends DefaultTableCellRenderer {
         private boolean isPemasukan;
 
         @Override
         public Component getTableCellRendererComponent(JTable tbl, Object val, boolean isSelected,
                                                        boolean hasFocus, int row, int col) {
-            isPemasukan = val != null && "Pemasukan".equalsIgnoreCase(val.toString());
+            isPemasukan = val != null && "Income".equalsIgnoreCase(val.toString());
             JLabel lbl = (JLabel) super.getTableCellRendererComponent(tbl, val, isSelected, false, row, col);
             lbl.setOpaque(false);
             lbl.setHorizontalAlignment(SwingConstants.CENTER);
