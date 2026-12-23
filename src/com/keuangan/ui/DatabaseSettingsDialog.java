@@ -15,6 +15,9 @@ public class DatabaseSettingsDialog extends JDialog {
     private final JTextField txtDatabase = new JTextField(DatabaseConfig.getDatabase(), 22);
     private final JTextField txtUsername = new JTextField(DatabaseConfig.getUsername(), 22);
     private final JPasswordField txtPassword = new JPasswordField(DatabaseConfig.getPassword(), 22);
+    private JButton btnCancel;
+    private JButton btnSaveAndConnect;
+    private JLabel lblStatus;
     private boolean connected = false;
 
     public DatabaseSettingsDialog(Frame owner) {
@@ -59,16 +62,21 @@ public class DatabaseSettingsDialog extends JDialog {
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttonPanel.setOpaque(false);
 
-        JButton btnCancel = new JButton("Batal");
+        lblStatus = new JLabel("");
+        lblStatus.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblStatus.setForeground(new Color(107, 114, 128));
+
+        btnCancel = new JButton("Batal");
         btnCancel.setPreferredSize(new Dimension(88, 34));
         btnCancel.addActionListener(e -> dispose());
 
-        JButton btnSaveAndConnect = new JButton("Simpan & Hubungkan");
+        btnSaveAndConnect = new JButton("Simpan & Hubungkan");
         btnSaveAndConnect.setPreferredSize(new Dimension(165, 34));
         btnSaveAndConnect.putClientProperty(FlatClientProperties.STYLE,
             "background: #111827; foreground: #FFFFFF; font: bold; borderWidth: 0");
         btnSaveAndConnect.addActionListener(e -> saveAndConnect());
 
+        buttonPanel.add(lblStatus);
         buttonPanel.add(btnCancel);
         buttonPanel.add(btnSaveAndConnect);
 
@@ -112,22 +120,43 @@ public class DatabaseSettingsDialog extends JDialog {
             return;
         }
 
-        try {
-            DatabaseConfig.saveProperties(host, port, db, user, pass);
-            DatabaseConfig.initializeDatabase();
-            connected = true;
-            JOptionPane.showMessageDialog(this, "Berhasil terhubung ke database MySQL!",
-                "Sukses", JOptionPane.INFORMATION_MESSAGE);
-            dispose();
-        } catch (IOException ex) {
-            JOptionPane.showMessageDialog(this, "Gagal menyimpan db.properties: " + ex.getMessage(),
-                "Error", JOptionPane.ERROR_MESSAGE);
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this,
-                "Gagal terhubung ke MySQL:\n" + ex.getMessage() +
-                "\n\nPastikan service MySQL sudah berjalan dan kredensial benar.",
-                "Koneksi Gagal", JOptionPane.ERROR_MESSAGE);
-        }
+        btnSaveAndConnect.setEnabled(false);
+        btnCancel.setEnabled(false);
+        lblStatus.setText("Saving...");
+
+        new Thread(() -> {
+            try {
+                DatabaseConfig.saveProperties(host, port, db, user, pass);
+                DatabaseConfig.initializeDatabase();
+                SwingUtilities.invokeLater(() -> {
+                    connected = true;
+                    lblStatus.setText("");
+                    btnSaveAndConnect.setEnabled(true);
+                    btnCancel.setEnabled(true);
+                    JOptionPane.showMessageDialog(this, "Berhasil terhubung ke database MySQL!",
+                        "Sukses", JOptionPane.INFORMATION_MESSAGE);
+                    dispose();
+                });
+            } catch (IOException ex) {
+                SwingUtilities.invokeLater(() -> {
+                    lblStatus.setText("");
+                    btnSaveAndConnect.setEnabled(true);
+                    btnCancel.setEnabled(true);
+                    JOptionPane.showMessageDialog(this, "Gagal menyimpan db.properties: " + ex.getMessage(),
+                        "Error", JOptionPane.ERROR_MESSAGE);
+                });
+            } catch (SQLException ex) {
+                SwingUtilities.invokeLater(() -> {
+                    lblStatus.setText("");
+                    btnSaveAndConnect.setEnabled(true);
+                    btnCancel.setEnabled(true);
+                    JOptionPane.showMessageDialog(this,
+                        "Gagal terhubung ke MySQL:\n" + ex.getMessage() +
+                        "\n\nPastikan service MySQL sudah berjalan dan kredensial benar.",
+                        "Koneksi Gagal", JOptionPane.ERROR_MESSAGE);
+                });
+            }
+        }, "db-settings-save").start();
     }
 
     public boolean isConnected() {

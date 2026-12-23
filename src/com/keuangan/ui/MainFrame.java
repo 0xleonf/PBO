@@ -27,6 +27,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class MainFrame extends JFrame {
     // Palette — calm editorial fintech
@@ -51,6 +52,7 @@ public class MainFrame extends JFrame {
         DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.of("id", "ID"));
 
     private final TransaksiDAO transaksiDAO = new TransaksiDAOImpl();
+    private final AtomicInteger loadSeq = new AtomicInteger(0);
     private List<Transaksi> currentRows = new ArrayList<>();
     private Integer selectedId = null;
 
@@ -73,6 +75,7 @@ public class MainFrame extends JFrame {
     private JButton btnSimpan;
     private JButton btnBatal;
     private JButton btnHapus;
+    private JLabel lblActionStatus;
 
     // Table & Filter
     private JLabel lblRowCount;
@@ -286,6 +289,11 @@ public class MainFrame extends JFrame {
         JPanel actions = new JPanel(new BorderLayout(0, 8));
         actions.setOpaque(false);
 
+        lblActionStatus = new JLabel(" ");
+        lblActionStatus.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblActionStatus.setForeground(INK_SECONDARY);
+        lblActionStatus.setHorizontalAlignment(SwingConstants.CENTER);
+
         btnSimpan = new JButton("Simpan Transaksi");
         btnSimpan.setPreferredSize(new Dimension(0, 38));
         btnSimpan.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -312,7 +320,8 @@ public class MainFrame extends JFrame {
         secondaryRow.add(btnBatal);
         secondaryRow.add(btnHapus);
 
-        actions.add(btnSimpan, BorderLayout.NORTH);
+        actions.add(lblActionStatus, BorderLayout.NORTH);
+        actions.add(btnSimpan, BorderLayout.CENTER);
         actions.add(secondaryRow, BorderLayout.SOUTH);
 
         updateSegmentedStyles();
@@ -478,24 +487,33 @@ public class MainFrame extends JFrame {
     }
 
     private void initializeAndLoadData() {
-        try {
-            DatabaseConfig.initializeDatabase();
-            updateDbStatus(true);
-            loadData();
-        } catch (SQLException ex) {
-            updateDbStatus(false);
-            int choice = JOptionPane.showConfirmDialog(
-                this,
-                "Gagal terhubung ke MySQL:\n" + ex.getMessage() +
-                "\n\nBuka Pengaturan Database sekarang?",
-                "Koneksi MySQL Gagal",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.ERROR_MESSAGE
-            );
-            if (choice == JOptionPane.YES_OPTION) {
-                openDatabaseSettings();
+        lblActionStatus.setText("Connecting...");
+        new Thread(() -> {
+            try {
+                DatabaseConfig.initializeDatabase();
+                SwingUtilities.invokeLater(() -> {
+                    lblActionStatus.setText(" ");
+                    updateDbStatus(true);
+                    loadData();
+                });
+            } catch (SQLException ex) {
+                SwingUtilities.invokeLater(() -> {
+                    lblActionStatus.setText(" ");
+                    updateDbStatus(false);
+                    int choice = JOptionPane.showConfirmDialog(
+                        this,
+                        "Gagal terhubung ke MySQL:\n" + ex.getMessage() +
+                        "\n\nBuka Pengaturan Database sekarang?",
+                        "Koneksi MySQL Gagal",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.ERROR_MESSAGE
+                    );
+                    if (choice == JOptionPane.YES_OPTION) {
+                        openDatabaseSettings();
+                    }
+                });
             }
-        }
+        }, "db-init").start();
     }
 
     private void updateDbStatus(boolean connected) {
@@ -520,36 +538,51 @@ public class MainFrame extends JFrame {
     }
 
     private void loadData() {
-        try {
-            String filterJenis = (String) cmbFilterJenis.getSelectedItem();
-            String keyword = txtSearch.getText();
-            currentRows = transaksiDAO.findAll(filterJenis, keyword);
+        final int seq = loadSeq.incrementAndGet();
+        final String filterJenis = (String) cmbFilterJenis.getSelectedItem();
+        final String keyword = txtSearch.getText();
 
-            tableModel.setRowCount(0);
-            for (Transaksi t : currentRows) {
-                tableModel.addRow(new Object[]{
-                    t.getTanggal().format(DISPLAY_DATE_FMT),
-                    t.getJenis().getLabel(),
-                    t.getKategori(),
-                    t.getKeterangan().isEmpty() ? "—" : t.getKeterangan(),
-                    t
+        new Thread(() -> {
+            try {
+                List<Transaksi> rows = transaksiDAO.findAll(filterJenis, keyword);
+                RingkasanKeuangan ringkasan = transaksiDAO.getRingkasan();
+
+                SwingUtilities.invokeLater(() -> {
+                    // Discard stale results from slower earlier search queries
+                    if (seq != loadSeq.get()) {
+                        return;
+                    }
+                    currentRows = rows;
+                    tableModel.setRowCount(0);
+                    for (Transaksi t : currentRows) {
+                        tableModel.addRow(new Object[]{
+                            t.getTanggal().format(DISPLAY_DATE_FMT),
+                            t.getJenis().getLabel(),
+                            t.getKategori(),
+                            t.getKeterangan().isEmpty() ? "—" : t.getKeterangan(),
+                            t
+                        });
+                    }
+
+                    lblRowCount.setText(currentRows.size() + " transaksi");
+                    lblTotalPemasukan.setText(CurrencyFormatter.formatRupiah(ringkasan.getTotalPemasukan()));
+                    lblTotalPengeluaran.setText(CurrencyFormatter.formatRupiah(ringkasan.getTotalPengeluaran()));
+                    lblSaldo.setText(CurrencyFormatter.formatRupiah(ringkasan.getSaldo()));
+                    lblSaldo.setForeground(ringkasan.getSaldo().compareTo(BigDecimal.ZERO) >= 0 ? INK_PRIMARY : ROSE);
+
+                    updateDbStatus(true);
+                });
+            } catch (SQLException ex) {
+                SwingUtilities.invokeLater(() -> {
+                    if (seq != loadSeq.get()) {
+                        return;
+                    }
+                    updateDbStatus(false);
+                    JOptionPane.showMessageDialog(this, "Gagal memuat data dari MySQL:\n" + ex.getMessage(),
+                        "Database Error", JOptionPane.ERROR_MESSAGE);
                 });
             }
-
-            lblRowCount.setText(currentRows.size() + " transaksi");
-
-            RingkasanKeuangan ringkasan = transaksiDAO.getRingkasan();
-            lblTotalPemasukan.setText(CurrencyFormatter.formatRupiah(ringkasan.getTotalPemasukan()));
-            lblTotalPengeluaran.setText(CurrencyFormatter.formatRupiah(ringkasan.getTotalPengeluaran()));
-            lblSaldo.setText(CurrencyFormatter.formatRupiah(ringkasan.getSaldo()));
-            lblSaldo.setForeground(ringkasan.getSaldo().compareTo(BigDecimal.ZERO) >= 0 ? INK_PRIMARY : ROSE);
-
-            updateDbStatus(true);
-        } catch (SQLException ex) {
-            updateDbStatus(false);
-            JOptionPane.showMessageDialog(this, "Gagal memuat data dari MySQL:\n" + ex.getMessage(),
-                "Database Error", JOptionPane.ERROR_MESSAGE);
-        }
+        }, "db-load").start();
     }
 
     private Transaksi buildTransaksiFromForm() {
@@ -568,23 +601,45 @@ public class MainFrame extends JFrame {
         return new Transaksi(tanggal, jenis, kategori, keterangan, nominal);
     }
 
+    private void setFormBusy(boolean busy, String statusText) {
+        btnSimpan.setEnabled(!busy);
+        btnBatal.setEnabled(!busy);
+        btnHapus.setEnabled(!busy && selectedId != null);
+        lblActionStatus.setText(busy ? statusText : " ");
+    }
+
     private void simpanAtauUbah() {
+        final Transaksi t;
+        final Integer editId = selectedId;
         try {
-            Transaksi t = buildTransaksiFromForm();
-            if (selectedId == null) {
-                transaksiDAO.insert(t);
-            } else {
-                t.setId(selectedId);
-                transaksiDAO.update(t);
-            }
-            resetForm();
-            loadData();
+            t = buildTransaksiFromForm();
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Validasi Input", JOptionPane.WARNING_MESSAGE);
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Gagal menyimpan ke database:\n" + ex.getMessage(),
-                "Database Error", JOptionPane.ERROR_MESSAGE);
+            return;
         }
+
+        setFormBusy(true, "Saving...");
+        new Thread(() -> {
+            try {
+                if (editId == null) {
+                    transaksiDAO.insert(t);
+                } else {
+                    t.setId(editId);
+                    transaksiDAO.update(t);
+                }
+                SwingUtilities.invokeLater(() -> {
+                    setFormBusy(false, " ");
+                    resetForm();
+                    loadData();
+                });
+            } catch (SQLException ex) {
+                SwingUtilities.invokeLater(() -> {
+                    setFormBusy(false, " ");
+                    JOptionPane.showMessageDialog(this, "Gagal menyimpan ke database:\n" + ex.getMessage(),
+                        "Database Error", JOptionPane.ERROR_MESSAGE);
+                });
+            }
+        }, "db-save").start();
     }
 
     private void hapusTransaksi() {
@@ -602,14 +657,24 @@ public class MainFrame extends JFrame {
             return;
         }
 
-        try {
-            transaksiDAO.delete(selectedId);
-            resetForm();
-            loadData();
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Gagal menghapus data:\n" + ex.getMessage(),
-                "Database Error", JOptionPane.ERROR_MESSAGE);
-        }
+        final int idToDelete = selectedId;
+        setFormBusy(true, "Deleting...");
+        new Thread(() -> {
+            try {
+                transaksiDAO.delete(idToDelete);
+                SwingUtilities.invokeLater(() -> {
+                    setFormBusy(false, " ");
+                    resetForm();
+                    loadData();
+                });
+            } catch (SQLException ex) {
+                SwingUtilities.invokeLater(() -> {
+                    setFormBusy(false, " ");
+                    JOptionPane.showMessageDialog(this, "Gagal menghapus data:\n" + ex.getMessage(),
+                        "Database Error", JOptionPane.ERROR_MESSAGE);
+                });
+            }
+        }, "db-delete").start();
     }
 
     private void populateFormFromSelection() {

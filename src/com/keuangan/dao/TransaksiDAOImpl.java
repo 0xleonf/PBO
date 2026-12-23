@@ -20,20 +20,27 @@ public class TransaksiDAOImpl implements TransaksiDAO {
     @Override
     public void insert(Transaksi transaksi) throws SQLException {
         String sql = "INSERT INTO transaksi (tanggal, jenis, kategori, keterangan, nominal) VALUES (?, ?, ?, ?, ?)";
-        try (Connection conn = DatabaseConfig.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (Connection conn = DatabaseConfig.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                ps.setDate(1, Date.valueOf(transaksi.getTanggal()));
+                ps.setString(2, transaksi.getJenis().getLabel());
+                ps.setString(3, transaksi.getKategori());
+                ps.setString(4, transaksi.getKeterangan());
+                ps.setBigDecimal(5, transaksi.getNominal());
+                ps.executeUpdate();
 
-            ps.setDate(1, Date.valueOf(transaksi.getTanggal()));
-            ps.setString(2, transaksi.getJenis().getLabel());
-            ps.setString(3, transaksi.getKategori());
-            ps.setString(4, transaksi.getKeterangan());
-            ps.setBigDecimal(5, transaksi.getNominal());
-            ps.executeUpdate();
-
-            try (ResultSet rs = ps.getGeneratedKeys()) {
-                if (rs.next()) {
-                    transaksi.setId(rs.getInt(1));
+                try (ResultSet rs = ps.getGeneratedKeys()) {
+                    if (rs.next()) {
+                        transaksi.setId(rs.getInt(1));
+                    }
                 }
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            } finally {
+                conn.setAutoCommit(true);
             }
         }
     }
@@ -41,26 +48,41 @@ public class TransaksiDAOImpl implements TransaksiDAO {
     @Override
     public void update(Transaksi transaksi) throws SQLException {
         String sql = "UPDATE transaksi SET tanggal = ?, jenis = ?, kategori = ?, keterangan = ?, nominal = ? WHERE id = ?";
-        try (Connection conn = DatabaseConfig.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setDate(1, Date.valueOf(transaksi.getTanggal()));
-            ps.setString(2, transaksi.getJenis().getLabel());
-            ps.setString(3, transaksi.getKategori());
-            ps.setString(4, transaksi.getKeterangan());
-            ps.setBigDecimal(5, transaksi.getNominal());
-            ps.setInt(6, transaksi.getId());
-            ps.executeUpdate();
+        try (Connection conn = DatabaseConfig.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setDate(1, Date.valueOf(transaksi.getTanggal()));
+                ps.setString(2, transaksi.getJenis().getLabel());
+                ps.setString(3, transaksi.getKategori());
+                ps.setString(4, transaksi.getKeterangan());
+                ps.setBigDecimal(5, transaksi.getNominal());
+                ps.setInt(6, transaksi.getId());
+                ps.executeUpdate();
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            } finally {
+                conn.setAutoCommit(true);
+            }
         }
     }
 
     @Override
     public void delete(int id) throws SQLException {
         String sql = "DELETE FROM transaksi WHERE id = ?";
-        try (Connection conn = DatabaseConfig.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, id);
-            ps.executeUpdate();
+        try (Connection conn = DatabaseConfig.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, id);
+                ps.executeUpdate();
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            } finally {
+                conn.setAutoCommit(true);
+            }
         }
     }
 
